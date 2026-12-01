@@ -47,7 +47,7 @@
 ## Быстрый старт (Ubuntu 22.04 / 24.04)
 
 ```bash
-git clone <адрес-репозитория> tsch && cd tsch
+git clone https://github.com/Portaresku-AI/Industrial_programming_technologies tsch && cd tsch
 chmod +x scripts/*.sh tests/*.sh examples/tasks/*.sh   # нужно, если проект скачан архивом ZIP
 sudo timedatectl set-timezone Europe/Moscow   # cron считается по местному времени
 sudo ./scripts/install.sh                      # зависимости, сборка, тесты, служба systemd
