@@ -13,8 +13,6 @@
 | Документ | Содержание |
 |---|---|
 | [**SRS_tsch.pdf**](docs/SRS_tsch.pdf) ([docx](docs/SRS_tsch.docx)) | Техническое задание: требования по Вигерсу (BR/UR/FR/NFR), User Stories, Story Map, 6 UML-диаграмм, план приёмки и трассировка |
-| [**DEPLOY.md**](docs/DEPLOY.md) ([pdf](docs/DEPLOY.pdf)) | Развёртывание: от ВМ Hyper-V до сценария демонстрации |
-| [**EXPLANATION.md**](docs/EXPLANATION.md) ([pdf](docs/EXPLANATION.pdf)) | Как всё устроено: архитектура, алгоритмы, восстановление, вопросы к защите |
 | [docs/uml/](docs/uml) | Исходники диаграмм PlantUML и PNG |
 
 ## Возможности
