@@ -1,0 +1,64 @@
+@startuml sequence_run
+!include common.iuml
+autonumber
+actor "Оператор" as U
+participant "CLI\ntsch run --wait" as CLI
+participant "Server" as S
+participant "RequestHandler" as H
+participant "Scheduler" as SC
+database "Database\n(SQLite)" as DB
+participant "ProcessRunner" as PR
+participant "Shim" as SH
+participant "Программа\nзадачи" as P
+
+U -> CLI : tsch run --wait
+CLI -> S : {"cmd":"run.start"} через Unix-сокет
+S -> S : SO_PEERCRED → uid → имя пользователя
+S -> H : handle(request, peer)
+H -> DB : userRole(user)
+DB --> H : operator
+H -> H : hasPermission(operator, RunTasks) = true
+H -> SC : startRun("manual", "", user)
+SC -> DB : loadGraph()
+DB --> SC : TaskGraph
+SC -> SC : validate() — ID, ссылки, цикл
+alt граф некорректен
+  SC --> H : AppError(код 2)
+  H -> DB : audit(... "ОШИБКА")
+  H --> CLI : {"ok":false,"code":2}
+  CLI --> U : причина ошибки, код 2
+else граф корректен
+  SC -> DB : createRun(снимок графа)
+  SC --> H : runId
+  H -> DB : audit(... "OK")
+  H --> CLI : {"ok":true,"runId":N}
+end
+
+loop каждые tick_ms, пока есть Pending/Running
+  SC -> SC : readyTasks() — все предшественники Succeeded
+  SC -> DB : updateTaskRun(status = Running)
+  SC -> PR : spawn(run, task, attempt)
+  PR -> SH : fork() + setsid() + exec(tsch __shim)
+  SH -> SH : записать <task>.<n>.pid
+  SH -> P : fork() + execv(программа, аргументы)
+  P --> SH : код выхода
+  SH -> SH : записать <task>.<n>.exit (атомарно)
+  SC -> PR : readOutcome(run, task, attempt)
+  PR --> SC : TaskOutcome
+  alt код 0
+    SC -> DB : status = Succeeded
+  else ошибка и есть попытки (retries)
+    SC -> DB : status = Pending (повтор)
+  else ошибка
+    SC -> DB : status = Failed; потомки — Skipped
+  end
+end
+SC -> DB : finishRun(Succeeded | Failed)
+
+loop каждые 0,5 с, пока запуск активен
+  CLI -> S : {"cmd":"run.show","id":N}
+  S --> CLI : статусы задач
+  CLI --> U : изменения статусов
+end
+CLI --> U : итоговая таблица, код 0 или 1
+@enduml

@@ -1,0 +1,7 @@
+{
+  "tasks": [
+    {"id": "step1", "executable": "/opt/tsch/examples/tasks/slow.sh", "args": ["5"], "dependsOn": []},
+    {"id": "long",  "executable": "/opt/tsch/examples/tasks/slow.sh", "args": ["40"], "dependsOn": ["step1"]},
+    {"id": "after", "executable": "/opt/tsch/examples/tasks/echo_args.sh", "args": ["выполнено после восстановления"], "dependsOn": ["long"]}
+  ]
+}

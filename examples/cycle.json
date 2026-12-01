@@ -1,0 +1,7 @@
+{
+  "tasks": [
+    {"id": "A", "executable": "/bin/true", "args": [], "dependsOn": ["C"]},
+    {"id": "B", "executable": "/bin/true", "args": [], "dependsOn": ["A"]},
+    {"id": "C", "executable": "/bin/true", "args": [], "dependsOn": ["B"]}
+  ]
+}

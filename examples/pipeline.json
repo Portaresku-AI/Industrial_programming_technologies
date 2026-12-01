@@ -1,0 +1,10 @@
+{
+  "tasks": [
+    {"id": "fetch",    "executable": "/opt/tsch/examples/tasks/prepare.sh", "args": ["2"], "dependsOn": []},
+    {"id": "validate", "executable": "/opt/tsch/examples/tasks/check.sh",   "args": [],    "dependsOn": ["fetch"]},
+    {"id": "analyze",  "executable": "/opt/tsch/examples/tasks/slow.sh",    "args": ["10"], "dependsOn": ["validate"], "timeoutSec": 60},
+    {"id": "report",   "executable": "/opt/tsch/examples/tasks/report.sh",  "args": ["итоговый отчёт.txt"], "dependsOn": ["analyze", "validate"]},
+    {"id": "args_demo","executable": "/opt/tsch/examples/tasks/echo_args.sh", "args": ["файл с пробелами.txt", "a&b|c", "$HOME; echo взлом"], "dependsOn": []},
+    {"id": "flaky",    "executable": "/opt/tsch/examples/tasks/flaky.sh",   "args": [],    "dependsOn": [], "retries": 1}
+  ]
+}

@@ -1,0 +1,38 @@
+@startuml sequence_recovery
+!include common.iuml
+autonumber
+participant "systemd" as SD
+participant "Служба tsch\n(1-й экземпляр)" as D1
+participant "Служба tsch\n(2-й экземпляр)" as D2
+database "Database" as DB
+participant "Shim задачи" as SH
+participant "Программа\nзадачи" as P
+collections "Файлы\nruns/<id>/" as F
+
+D1 -> DB : task_run: Running (до fork)
+D1 -> SH : fork + setsid + exec
+D1 -> DB : task_run: pid, pidStart
+SH -> F : <task>.1.pid
+SH -> P : execv
+destroy D1
+note over D1 : Сбой службы\n(kill -9, ошибка)
+note over SH, P : Shim и задача продолжают работу:\nKillMode=process, отдельная сессия
+
+SD -> D2 : Restart=on-failure (через 2 с)
+D2 -> DB : activeRuns()
+DB --> D2 : запуск #N, task Running (pid, pidStart)
+alt файл <task>.1.exit существует
+  D2 -> F : readOutcome()
+  note right : задача завершилась,\nпока службы не было
+else процесс жив (pid и starttime совпадают)
+  note right of D2 : задача «подхвачена»;\nслужба ждёт файл итога
+  P --> SH : код выхода
+  SH -> F : <task>.1.exit
+  D2 -> F : readOutcome() на очередном шаге
+else процесса нет и итога нет
+  D2 -> DB : Failed: «процесс потерян»;\nпотомки — Skipped
+end
+D2 -> DB : markRunRecovered(N), audit("recover")
+D2 -> D2 : продолжить диспетчеризацию Pending-задач
+D2 -> DB : finishRun(...)
+@enduml

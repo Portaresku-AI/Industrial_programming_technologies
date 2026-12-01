@@ -1,0 +1,27 @@
+@startuml deployment
+!include common.iuml
+node "Ubuntu 22.04 / 24.04 (ВМ Hyper-V)" {
+  actor "Пользователь\n(группа tsch)" as U
+  artifact "/usr/local/bin/tsch\n(CLI-клиент)" as CLI
+  node "systemd: tsch.service\nUser=tsch, Restart=on-failure,\nKillMode=process" {
+    component "tsch daemon" as D
+    interface "tsch.sock" as SOCK
+    SOCK - D
+  }
+  component "tsch __shim\n(процесс-надзиратель)" as SH
+  component "Программа задачи\n(execv, без оболочки)" as P
+  database "/var/lib/tsch/tsch.db\n(SQLite, WAL)" as DB
+  folder "/var/lib/tsch/runs/<id>/\n*.log, *.pid, *.exit" as RUNS
+  file "/etc/tsch/tsch.conf" as CONF
+  collections "journald\n(журнал службы)" as J
+}
+U --> CLI
+CLI --> SOCK : JSON по Unix-сокету\n/run/tsch/tsch.sock (0660, группа tsch)\nучётные данные: SO_PEERCRED
+D --> DB : граф, роли, история, аудит
+D --> CONF : чтение при старте
+D --> SH : fork + setsid + exec
+SH --> P : fork + execv
+SH --> RUNS : вывод, PID, итог
+D --> RUNS : чтение итогов
+D --> J : stderr
+@enduml

@@ -1,0 +1,54 @@
+@startuml use_case
+!include common.iuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Наблюдатель\n(viewer)" as Viewer
+actor "Оператор\n(operator)" as Operator
+actor "Конфигуратор\n(editor)" as Editor
+actor "Администратор\n(admin)" as Admin
+actor "Системный таймер\n(cron)" as Cron
+actor "systemd\n(перезапуск службы)" as Systemd
+Operator -|> Viewer
+Editor -|> Viewer
+Admin -|> Operator
+Admin -|> Editor
+
+rectangle "Планировщик задач tsch" {
+  usecase "UC1 Просмотреть граф\nи расписания" as UC1
+  usecase "UC2 Наблюдать за выполнением\n(status / watch / runs / show)" as UC2
+  usecase "UC3 Просмотреть журнал\nвывода задачи" as UC3
+  usecase "UC4 Изменить граф задач\n(add / edit / remove /\ndepend / undepend / import)" as UC4
+  usecase "UC5 Проверить граф (DAG)" as UC5
+  usecase "UC6 Управлять расписаниями\n(schedule add / remove)" as UC6
+  usecase "UC7 Запустить граф\nили цель" as UC7
+  usecase "UC8 Отменить запуск" as UC8
+  usecase "UC9 Вкл./выкл. расписание" as UC9
+  usecase "UC10 Выполнить задачу\n(внешнюю программу)" as UC10
+  usecase "UC11 Назначить роли\nпользователям" as UC11
+  usecase "UC12 Просмотреть\nжурнал аудита" as UC12
+  usecase "UC13 Восстановить запуски\nпосле сбоя службы" as UC13
+  usecase "Проверить права\n(роль по SO_PEERCRED)" as AUTH
+}
+
+Viewer --> UC1
+Viewer --> UC2
+Viewer --> UC3
+Editor --> UC4
+Editor --> UC6
+Operator --> UC7
+Operator --> UC8
+Operator --> UC9
+Admin --> UC11
+Admin --> UC12
+Cron --> UC7
+
+UC4 ..> UC5 : <<include>>
+UC7 ..> UC5 : <<include>>
+UC7 ..> UC10 : <<include>>
+UC13 ..> UC7 : <<extend>>
+Systemd --> UC13
+UC4 ..> AUTH : <<include>>
+UC7 ..> AUTH : <<include>>
+UC11 ..> AUTH : <<include>>
+@enduml

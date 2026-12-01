@@ -1,0 +1,21 @@
+# Сборка
+build/
+cmake-build-*/
+
+# Данные локального запуска
+*.db
+*.db-wal
+*.db-shm
+*.db.lock
+
+# Инструменты документации
+node_modules/
+package-lock.json
+docs/*.html
+~$*.docx
+
+# IDE и ОС
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

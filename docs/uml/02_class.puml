@@ -1,0 +1,147 @@
+@startuml class
+!include common.iuml
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "core (логика без ОС)" {
+  class Task <<struct>> {
+    +id : string
+    +executable : string
+    +args : vector<string>
+    +dependsOn : vector<string>
+    +workdir : string
+    +timeoutSec : int
+    +retries : int
+  }
+  enum TaskStatus {
+    Pending
+    Running
+    Succeeded
+    Failed
+    Skipped
+    Cancelled
+  }
+  class TaskGraph {
+    -tasks_ : map<string, Task>
+    +addTask(t : Task)
+    +updateTask(t : Task)
+    +removeTask(id)
+    +addDependency(id, pred)
+    +removeDependency(id, pred)
+    +validate() : vector<string>
+    +findCycle() : optional<vector<string>>
+    +topologicalOrder() : vector<string>
+    +ancestors(id) / descendants(id)
+    +subgraphFor(target) : TaskGraph
+    +toJson() / {static} fromJson(j)
+  }
+  class RunPlan {
+    -status_ : map<string, TaskStatus>
+    +readyTasks() : vector<string>
+    +markRunning(id)
+    +markSucceeded(id)
+    +markFailed(id) : vector<string>
+    +cancelPending() : vector<string>
+    +finished() : bool
+  }
+  class CronExpr {
+    -minute_, hour_, dom_, month_, dow_ : bitset
+    +{static} parse(expr) : CronExpr
+    +matches(t) : bool
+    +next(after) : time_t
+  }
+  enum Role {
+    Viewer
+    Operator
+    Editor
+    Admin
+  }
+  class "hasPermission()" as Perm <<function>> {
+    +hasPermission(role, permission) : bool
+  }
+}
+
+package "storage" {
+  class Database {
+    -db_ : sqlite3*
+    +loadGraph() : TaskGraph
+    +saveGraph(g)
+    +createRun(trigger, target, user, g) : id
+    +updateTaskRun(tr)
+    +activeRuns() : vector<RunRec>
+    +listSchedules() / addSchedule(s)
+    +userRole(name) : optional<Role>
+    +audit(user, role, cmd, details, result)
+    +taskStats() : Json
+  }
+  class RunRec <<struct>>
+  class TaskRunRec <<struct>> {
+    +status, attempt, pid, pidStart
+    +exitCode, reason
+  }
+  class ScheduleRec <<struct>>
+}
+
+package "daemon (служба)" {
+  class Server {
+    -listenFd_ : int
+    +pollOnce(timeoutMs)
+    -serveClient(fd)
+  }
+  class RequestHandler {
+    -commands_ : map<string, Command>
+    +handle(request, peer) : Json
+    -resolveRole(peer) : optional<Role>
+    -mutateGraph(op)
+  }
+  class Scheduler {
+    -runs_ : map<id, ActiveRun>
+    +recover()
+    +startRun(trigger, target, user) : id
+    +cancelRun(id)
+    +tick()
+    -checkSchedules(now)
+    -pollRunning()
+    -dispatch()
+    -completeTask(run, tr, outcome)
+  }
+  class ProcessRunner {
+    +spawn(runId, task, attempt) : ProcessId
+    +readOutcome(runId, task, attempt) : optional<TaskOutcome>
+    +requestStop(p)
+    +{static} isAlive(p) : bool
+  }
+  class TaskOutcome <<struct>> {
+    +kind : exit|signal|timeout|cancelled|exec_error|lost
+    +code : int
+  }
+}
+
+package "client / shim" {
+  class "CLI (runCli)" as CLI
+  class "Shim (runShim)" as Shim
+}
+
+TaskGraph *-- "0..*" Task
+Task ..> TaskStatus
+RunPlan *-- "1" TaskGraph : снимок графа
+RunPlan ..> TaskStatus
+Database ..> TaskGraph : загружает / сохраняет
+Database *-- RunRec
+Database *-- TaskRunRec
+Database *-- ScheduleRec
+Server --> RequestHandler
+RequestHandler --> Database
+RequestHandler --> Scheduler
+RequestHandler ..> Perm
+Perm ..> Role
+Scheduler --> Database
+Scheduler --> ProcessRunner
+Scheduler o-- "0..*" RunPlan : активные запуски
+Scheduler ..> CronExpr
+ProcessRunner ..> TaskOutcome
+ProcessRunner ..> Shim : fork / exec
+Shim ..> TaskOutcome : пишет файл .exit
+CLI ..> Server : Unix-сокет, JSON
+@enduml

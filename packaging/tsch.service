@@ -1,0 +1,34 @@
+[Unit]
+Description=tsch - планировщик задач с зависимостями (DAG + cron)
+After=local-fs.target
+
+[Service]
+Type=simple
+User=tsch
+Group=tsch
+ExecStart=/usr/local/bin/tsch daemon --config /etc/tsch/tsch.conf
+
+# Автоматический перезапуск при аварийном завершении (в т. ч. kill -9)
+Restart=on-failure
+RestartSec=2
+
+# При остановке/падении завершается только сам процесс службы.
+# Процессы-надзиратели (shim) и задачи продолжают работу,
+# а после перезапуска служба подхватывает их или читает их итог.
+KillMode=process
+
+# Каталоги: /run/tsch (сокет) и /var/lib/tsch (БД, журналы задач)
+RuntimeDirectory=tsch
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+StateDirectory=tsch
+StateDirectoryMode=0700
+UMask=0077
+
+# Ограничения безопасности
+NoNewPrivileges=yes
+ProtectSystem=full
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

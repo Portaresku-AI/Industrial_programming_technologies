@@ -1,0 +1,8 @@
+{
+  "tasks": [
+    {"id": "A", "executable": "/opt/tsch/examples/tasks/fail.sh", "args": ["7"], "dependsOn": []},
+    {"id": "B", "executable": "/opt/tsch/examples/tasks/check.sh", "args": [], "dependsOn": ["A"]},
+    {"id": "C", "executable": "/opt/tsch/examples/tasks/echo_args.sh", "args": ["независимая ветвь"], "dependsOn": []},
+    {"id": "D", "executable": "/opt/tsch/examples/tasks/check.sh", "args": [], "dependsOn": ["B"]}
+  ]
+}

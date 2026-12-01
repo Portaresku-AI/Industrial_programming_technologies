@@ -1,0 +1,16 @@
+@startuml state
+!include common.iuml
+hide empty description
+[*] --> Pending : запуск графа создан
+Pending --> Running : все предшественники Succeeded\n и есть свободный слот
+Pending --> Skipped : предшественник Failed
+Pending --> Cancelled : tsch cancel
+Running --> Succeeded : код выхода 0
+Running --> Pending : ошибка, попытка < retries + 1
+Running --> Failed : код ≠ 0 / сигнал / тайм-аут /\nошибка запуска / процесс потерян
+Running --> Cancelled : tsch cancel (SIGTERM → SIGKILL)
+Succeeded --> [*]
+Failed --> [*]
+Skipped --> [*]
+Cancelled --> [*]
+@enduml
